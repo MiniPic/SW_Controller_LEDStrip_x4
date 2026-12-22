@@ -37,6 +37,12 @@ Sur le schéma x4 (feuillet MCU), les GPIO 6, 9, 32 et 33 sont libres. Les utili
 
 Avec huit départs de 60 LED RGB, le pilote NeoPixel passe environ 14,4 ms à transmettre les huit trames sur une période cible de 22,7 ms. Pour les rubans longs, la transmission DMA a lieu en parallèle et sa durée dépend du départ le plus long en octets. À 800 LED par départ, compter environ 24 ms de données en RGB ou 32 ms en RGBW, plus le temps de verrouillage et de préparation de la trame. Le plafond théorique à 44 trames/s, pour le départ le plus long, est d’environ 747 LED RGB ou 560 LED RGBW. La cadence réelle dépend aussi du temps de rendu et de la charge réseau. Le profil x8 accepte jusqu’à 72 univers sACN distincts pour le patch, y compris les décalages d’adresse. Les performances maximales restent à mesurer sur la carte équipée.
 
+## Activation du translateur DATA
+
+Raccorder **GPIO 28** du Teensy 4.1 à **OE** du TXS0108E (actif à l’état haut). Ajouter un pull-down de **10 kΩ** entre OE et GND pour maintenir le translateur désactivé pendant le reset, avec une masse commune. L’entrée OE doit être pilotée dans le domaine 3,3 V. Sur un module où OE est déjà relié directement à une alimentation, retirer cette liaison avant de raccorder le GPIO.
+
+Le firmware tient OE à 0 pendant l’initialisation. Il lève OE à la fin de `setup()` après la configuration des départs et le lancement d’Ethernet, puis laisse DATA bas au moins 350 µs avant la première trame. L’obtention d’une adresse DHCP se poursuit en arrière-plan. Un redémarrage demandé par le portail remet OE à 0.
+
 ## Compiler
 
 ```powershell

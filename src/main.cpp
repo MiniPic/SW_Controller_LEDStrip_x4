@@ -8,6 +8,8 @@
 namespace {
 constexpr unsigned networkLed = 22;
 constexpr unsigned signalLed = 21;
+constexpr uint8_t translatorEnablePin = 28;
+constexpr unsigned ledStartupLowUs = 350;
 Settings settings{};
 SacnReceiver receiver;
 Pixels pixels;
@@ -68,6 +70,8 @@ void showStatus(uint32_t now) {
 }
 
 void setup() {
+    digitalWriteFast(translatorEnablePin, LOW);
+    pinMode(translatorEnablePin, OUTPUT);
     Serial.begin(115200);
     initBoardId();
     settings = loadSettings();
@@ -78,6 +82,11 @@ void setup() {
     receiver.configure(settings);
     pixels.begin(settings);
     startNetwork();
+
+    // DATA is already low on every output. Allow a full reset gap at DIN
+    // after enabling the translator, before loop() can send the first frame.
+    digitalWriteFast(translatorEnablePin, HIGH);
+    delayMicroseconds(ledStartupLowUs);
 }
 
 void loop() {
@@ -87,5 +96,8 @@ void loop() {
     pixels.update(settings, receiver, now, changed);
     portal.update(now, settings, receiver.active());
     showStatus(now);
-    if (portal.rebootDue(now)) SCB_AIRCR = 0x05fa0004;
+    if (portal.rebootDue(now)) {
+        digitalWriteFast(translatorEnablePin, LOW);
+        SCB_AIRCR = 0x05fa0004;
+    }
 }

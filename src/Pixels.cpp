@@ -71,7 +71,6 @@ void Pixels::begin(const Settings& settings) {
             }
             strip.setPin(outputPins[lane]);
             strip.begin();
-            strip.show();
             directActive_ |= 1u << lane;
         }
         Serial.println("Sorties LED : NeoPixel indépendant.");
@@ -79,7 +78,6 @@ void Pixels::begin(const Settings& settings) {
         strips.begin(triplets, displayBytes, drawBytes, WS2811_RGB | WS2811_800kHz,
                      activeCount, activePins);
         prioritizeLedDma();
-        strips.show();
         Serial.println("Sorties LED : OctoWS2811 DMA.");
     }
     // The DWT keeps counting while NeoPixel masks the SysTick interrupt.
