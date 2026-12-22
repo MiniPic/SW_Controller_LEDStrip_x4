@@ -3,7 +3,12 @@
 #include <Arduino.h>
 #include <IPAddress.h>
 
-constexpr unsigned outputCount = 4;
+#ifdef LED_CONTROLLER_X8
+constexpr uint8_t outputPins[] = {2, 3, 4, 5, 6, 9, 32, 33};
+#else
+constexpr uint8_t outputPins[] = {2, 3, 4, 5};
+#endif
+constexpr unsigned outputCount = sizeof(outputPins) / sizeof(outputPins[0]);
 constexpr unsigned maxPixels = 800;
 constexpr unsigned universeSlots = 512;
 constexpr unsigned maxUniverse = 63999;
@@ -20,8 +25,9 @@ struct Output {
     uint8_t order;
 };
 
-struct Settings {
-    Output outputs[outputCount];
+template <unsigned Count>
+struct ControllerSettings {
+    Output outputs[Count];
     char hostname[32];
     uint32_t ip;
     uint32_t mask;
@@ -31,6 +37,8 @@ struct Settings {
     uint8_t fixedIp;
     uint8_t multicast;
 };
+
+using Settings = ControllerSettings<outputCount>;
 
 constexpr unsigned pixelSlots(const Output& output) { return output.rgbw ? 5 : 4; }
 constexpr unsigned controlsOffset(const Output& output) {

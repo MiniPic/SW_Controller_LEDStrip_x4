@@ -8,7 +8,7 @@
 
 namespace {
 constexpr char style[] = R"HTML(<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Contrôleur LED ×4</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Contrôleur LED sACN</title>
 <style>
 :root{color-scheme:light dark;font:16px system-ui,sans-serif}
 body{max-width:66rem;margin:2rem auto;padding:0 1rem}
@@ -47,9 +47,10 @@ void location(String& page, unsigned universe, unsigned offset) {
 
 String configuration(const Settings& settings, bool sacnActive) {
     String page;
-    page.reserve(12500);
+    page.reserve(outputCount == 8 ? 21000 : 12500);
     page += style;
-    page += "<header><h1>Contrôleur LED ×4</h1><a href='/documentation'>Documentation</a></header>";
+    page += String("<header><h1>Contrôleur LED ×") + outputCount +
+            "</h1><a href='/documentation'>Documentation</a></header>";
     page += String("<p>Teensy 4.1 · ID DIP <code>") + boardId() + "</code> · Ethernet <code>" +
             ipText(Ethernet.localIP()) + "</code> · sACN " + (sacnActive ? "actif" : "en attente") + "</p>";
     page += "<form id='settings'><fieldset><legend>Identification</legend><div class='grid'>";
@@ -141,11 +142,11 @@ String documentation(const Settings& settings) {
             "du patch et accepte les 6 permutations RGB ou les 24 permutations RGBW.</p>"
             "<p>Après le canal 512, le patch continue au canal 1 de l’univers suivant, même au milieu d’un pixel. "
             "Trois canaux suivent les pixels de chaque départ.</p>"
-            "<div class='table'><table><thead><tr><th>Départ</th><th>Début univers/adresse</th><th>Strobe</th>"
+            "<div class='table'><table><thead><tr><th>Départ</th><th>GPIO</th><th>Début univers/adresse</th><th>Strobe</th>"
             "<th>Effet</th><th>Vitesse</th></tr></thead><tbody>";
     for (unsigned i = 0; i < outputCount; ++i) {
         const Output& output = settings.outputs[i];
-        page += String("<tr><th scope='row'>") + (i + 1) + "</th>";
+        page += String("<tr><th scope='row'>") + (i + 1) + "</th><td>" + outputPins[i] + "</td>";
         if (!output.count) {
             page += "<td colspan='4'>Désactivé</td></tr>";
             continue;

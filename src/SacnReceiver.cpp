@@ -3,6 +3,9 @@
 #include <cstring>
 
 namespace {
+static_assert(FNET_CFG_MULTICAST_SOCKET_MAX >= maxActiveUniverses, "Multicast groups per socket");
+static_assert(FNET_CFG_MULTICAST_MAX >= maxActiveUniverses + 1, "Multicast groups including mDNS");
+
 uint16_t be16(const uint8_t* data) {
     return uint16_t((data[0] << 8) | data[1]);
 }
@@ -12,26 +15,28 @@ bool pduLength(const uint8_t* bytes, size_t length, size_t offset) {
 }
 }
 
-const SacnReceiver::Universe* SacnReceiver::find(uint16_t universe) const {
+SacnReceiver::Universe* SacnReceiver::find(uint16_t universe) {
     for (unsigned i = 0; i < count_; ++i) {
         if (universes_[i].number == universe) return &universes_[i];
     }
     return nullptr;
 }
 
-SacnReceiver::Universe* SacnReceiver::find(uint16_t universe) {
-    return const_cast<Universe*>(static_cast<const SacnReceiver&>(*this).find(universe));
-}
-
 void SacnReceiver::configure(const Settings& settings) {
     multicast_ = settings.multicast;
     count_ = 0;
-    for (const Output& output : settings.outputs) {
+    for (unsigned lane = 0; lane < outputCount; ++lane) {
+        const Output& output = settings.outputs[lane];
+        for (const Universe*& entry : patch_[lane]) entry = nullptr;
         if (!output.count) continue;
         for (unsigned u = output.universe; u <= lastUniverse(output); ++u) {
-            if (find(u)) continue;
-            universes_[count_] = {};
-            universes_[count_++].number = u;
+            Universe* universe = find(u);
+            if (!universe) {
+                universe = &universes_[count_++];
+                *universe = {};
+                universe->number = u;
+            }
+            patch_[lane][u - output.universe] = universe;
         }
     }
 }
@@ -43,7 +48,7 @@ bool SacnReceiver::begin() {
     fnet_sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = fnet_htons(sacnPort);
-    const fnet_uint32_t queueBytes = 32 * 1024;
+    const fnet_uint32_t queueBytes = outputCount * 8 * 1024;
     fnet_socket_setopt(socket_, SOL_SOCKET, SO_RCVBUF, &queueBytes, sizeof(queueBytes));
     if (fnet_socket_bind(socket_, reinterpret_cast<fnet_sockaddr*>(&address), sizeof(address)) == FNET_ERR) {
         stop();
@@ -119,7 +124,7 @@ bool SacnReceiver::update(uint32_t now) {
     }
     if (!socket_) return changed;
     uint8_t bytes[639];
-    for (unsigned i = 0; i < 48; ++i) {
+    for (unsigned i = 0; i < maxActiveUniverses + 12; ++i) {
         const auto size = fnet_socket_recv(socket_, bytes, sizeof(bytes), 0);
         if (size <= 0) break;
         changed |= receive(bytes, size, now);
@@ -132,9 +137,4 @@ bool SacnReceiver::active() const {
         if (universes_[i].active) return true;
     }
     return false;
-}
-
-uint8_t SacnReceiver::slot(uint16_t firstUniverse, unsigned offset) const {
-    const Universe* universe = find(firstUniverse + offset / universeSlots);
-    return universe ? universe->data[offset % universeSlots] : 0;
 }

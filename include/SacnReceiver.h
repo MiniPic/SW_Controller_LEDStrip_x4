@@ -10,7 +10,10 @@ public:
     void stop();
     bool update(uint32_t now);
     bool active() const;
-    uint8_t slot(uint16_t firstUniverse, unsigned offset) const;
+    uint8_t slot(unsigned lane, unsigned offset) const {
+        const Universe* universe = patch_[lane][offset / universeSlots];
+        return universe ? universe->data[offset % universeSlots] : 0;
+    }
 
 private:
     struct Universe {
@@ -24,9 +27,9 @@ private:
     };
 
     Universe* find(uint16_t universe);
-    const Universe* find(uint16_t universe) const;
     bool receive(const uint8_t* bytes, size_t length, uint32_t now);
     Universe universes_[maxActiveUniverses]{};
+    const Universe* patch_[outputCount][maxUniversesPerOutput]{};
     unsigned count_ = 0;
     bool multicast_ = false;
     fnet_socket_t socket_ = nullptr;

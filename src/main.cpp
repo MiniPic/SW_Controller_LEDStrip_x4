@@ -21,7 +21,7 @@ uint32_t lastServiceAttempt = 0;
 void startNetwork() {
     uint8_t mac[6];
     readMac(mac);
-    Ethernet.setStackHeap(160 * 1024);
+    Ethernet.setStackHeap((outputCount == 8 ? 240 : 160) * 1024);
     Ethernet.setSocketNum(2);
     if (settings.fixedIp) {
         const uint32_t dns = settings.dns1 ? settings.dns1 : settings.dns2;
@@ -71,7 +71,7 @@ void setup() {
     Serial.begin(115200);
     initBoardId();
     settings = loadSettings();
-    Serial.printf("Contrôleur LED x4 – ID DIP %u – %s.local\n", boardId(), settings.hostname);
+    Serial.printf("Contrôleur LED x%u – ID DIP %u – %s.local\n", outputCount, boardId(), settings.hostname);
     pinMode(networkLed, OUTPUT);
     pinMode(signalLed, OUTPUT);
     randomSeed(analogRead(A0));
